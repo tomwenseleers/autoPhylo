@@ -1,0 +1,125 @@
+\section{New Approaches and Results}
+\label{sec:results}
+
+We evaluate \texttt{autoPhylo} (v0.2.0) across four empirical suites executed on an 8-core Intel i9-11950H laptop (R~4.5.0, GCC~14.2, OpenMP): (i)~head-to-head benchmarks against \texttt{ape::skyline}, \texttt{treedater}, \texttt{ape::chronos}, \texttt{ape::ace}, \texttt{phytools::fitMk}, and \texttt{phytools::phyl.pca} including the classic DRC HIV-1 genealogy; (ii)~adversarial five-module simulation validation (coverage, $F_1$, rank recovery, and 100-replicate clade-disjoint Universal Inference); (iii)~three additional empirical comparative/phylogenetic datasets (\texttt{woodmouse}, \texttt{carnivora}, \texttt{bird.families}); and (iv)~a complete 1,000-tip, 25-location, 30-trait two-wave viral outbreak pipeline.
+
+\subsection{Head-to-Head Competitor Benchmarks and Real DRC HIV-1 Phylodynamics}
+\label{sec:res_comp}
+
+To quantify speed and accuracy directly against established CRAN phylogenetic packages across all five modules (\texttt{benchmarks/\allowbreak 03\_competitor\_benchmarks.R}; Table~\ref{tab:phylo_h2h} and Figure~\ref{fig:comp3}), we ran four head-to-head comparisons:
+
+\begin{table}[t]
+\centering
+\caption{Head-to-head competitor benchmarks comparing \texttt{autoPhylo} v0.2.0 against \texttt{ape}, \texttt{treedater}, and \texttt{phytools} across molecular dating, discrete CTMC phylogeography, and phylogenetic factor analysis (\texttt{benchmarks/03\_competitor\_benchmarks.R}).}
+\label{tab:phylo_h2h}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Module / Benchmark} & \textbf{Method} & \textbf{Time (s)} & \textbf{Speedup} & \textbf{Accuracy / BIC Metric} \\
+\midrule
+\multirow{3}{*}{\textbf{Clock Dating ($n=300$, 5\,kb)}}
+  & \textbf{\texttt{autoPhylo} (UCLN 8t)} & \textbf{0.04} & $1.0\times$ & Rate err $7.1\%$, root err $8.6\%$ \\
+  & \texttt{treedater} (uncorrelated) & 0.11 & $2.8\times$ slower & Rate err $4.0\%$, root err $2.3\%$ \\
+  & \texttt{ape::chronos} (relaxed) & 24.82 & $620\times$ slower & Ultrametric penalised ML \\
+\midrule
+\multirow{3}{*}{\textbf{Clock Dating ($n=1{,}000$, 5\,kb)}}
+  & \textbf{\texttt{autoPhylo} (UCLN 8t)} & \textbf{0.14} & $1.0\times$ & \textbf{Rate err $0.2\%$, root err $0.1\%$} \\
+  & \texttt{treedater} (uncorrelated) & 1.75 & $12.5\times$ slower & Rate err $2.2\%$, root err $3.5\%$ \\
+  & \texttt{ape::chronos} (relaxed) & 147.68 & $1{,}055\times$ slower & Ultrametric penalised ML \\
+\midrule
+\multirow{3}{*}{\textbf{Discrete CTMC ($K=6$, $n=300$)}}
+  & \textbf{\texttt{autoPhylo} (Sparse $L_0$ EM)} & \textbf{0.02} & $1.0\times$ & \textbf{BIC $= 436.0$} (6 routes) \\
+  & \texttt{ape::ace} (Dense SYM) & 1.43 & $71.5\times$ slower & BIC $= 483.7$ ($+47.7$ worse) \\
+  & \texttt{phytools::fitMk} (Dense SYM) & 41.22 & $2{,}061\times$ slower & BIC $= 487.3$ ($+51.3$ worse) \\
+\midrule
+\multirow{2}{*}{\textbf{Discrete CTMC ($K=10$, $n=300$)}}
+  & \textbf{\texttt{autoPhylo} (Sparse $L_0$ EM)} & \textbf{0.04} & $1.0\times$ & \textbf{BIC $= 582.2$} (8 routes) \\
+  & \texttt{ape::ace} (Dense SYM) & 4.95 & $124\times$ slower & BIC $= 648.1$ ($+65.9$ worse) \\
+\midrule
+\textbf{Discrete CTMC ($K=20$, $n=300$)}
+  & \textbf{\texttt{autoPhylo} (Sparse $L_0$ EM)} & \textbf{0.09} & --- & \textbf{BIC $= 582.4$} (13 routes; dense stalls) \\
+\midrule
+\multirow{3}{*}{\textbf{Trait PFA ($n=1{,}000, S=25$)}}
+  & \textbf{\texttt{autoPhylo} ($O(n)$ PIC-EM PFA)} & \textbf{0.05} & $1.0\times$ & \textbf{Exact auto $K=3/3$} \\
+  & Dense \texttt{ape::vcv + solve} ($O(n^3)$) & 0.07 & $1.4\times$ slower & Matrix inversion only \\
+  & \texttt{phytools::phyl.pca} ($O(n^3)$) & 0.19 & $3.8\times$ slower & Dense PCA (no rank test) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Real DRC HIV-1 Epidemic Phylodynamics (\texttt{ape::hivtree.newick}; \citealt{rambaut2001human,strimmer2001exploring,faria2014early}):} Analysing the classic 193-tip Democratic Republic of Congo HIV-1 subtype-A genealogy, \texttt{phylo\_skygrid(..., n\_grid = 35)} finishes in \textbf{$<0.01$\,s} ($\hat{\tau} = 2.05$, $\operatorname{edf} = 17.7$), recovering the smooth, multi-order-of-magnitude exponential expansion of effective population size ($N_e$ rising to $610.1$) with exact REML 95\% confidence bands—eliminating the jagged step artifacts of generalised \texttt{ape::skyline()} (Figure~\ref{fig:comp3}A).
+  \item \textbf{Heterochronous Relaxed Molecular Clock Dating ($n = 100, 300, 1{,}000$; 5\,kb genome):} On smaller trees ($n=100$--$300$), \texttt{autoPhylo} runs $2.8$--$4.5\times$ faster than \texttt{treedater} \citep{volz2017scalable} ($0.04$--$0.06$\,s vs.\ $0.11$--$0.27$\,s) while \texttt{treedater} achieves tighter root-age accuracy on short trees ($2.3$--$4.8\%$ vs.\ $7.4$--$8.6\%$). At outbreak scale ($n=1{,}000$), however, \texttt{autoPhylo}'s $O(n)$ adjoint OpenMP L-BFGS achieves both superior speed and accuracy: \textbf{0.14\,s} with \textbf{0.2\% rate error and 0.1\% root-age error}, outperforming \texttt{treedater} (\textbf{1.75\,s}, $12.5\times$ slower; $2.2\%$ rate error, $3.5\%$ root error) and \texttt{ape::chronos} (\textbf{147.68\,s}, \textbf{1,055$\times$ slower}).
+  \item \textbf{Discrete CTMC Phylogeography ($n=300$ tips, $K = 4, 6, 10, 20$):} Dense optimisers explode in runtime and BIC penalty as $K$ increases (Figure~\ref{fig:comp3}B): at $K=4$, \texttt{autoPhylo} finishes in $0.01$\,s ($\mathrm{BIC}=565.5$) vs.\ $0.66$\,s for \texttt{ape::ace} ($570.6$) and $20.00$\,s for \texttt{phytools::fitMk} ($573.4$, $2{,}000\times$ slower). At $K=6$, \texttt{autoPhylo} takes \textbf{0.02\,s} ($\mathrm{BIC}=436.0$) vs.\ $1.43$\,s ($483.7$) for \texttt{ape::ace} and \textbf{41.22\,s} ($487.3$, \textbf{2,061$\times$ slower}) for \texttt{fitMk}. At $K=10$, \texttt{autoPhylo} runs \textbf{124$\times$ faster than \texttt{ape::ace}} ($0.04$\,s vs.\ $4.95$\,s) with a \textbf{65.9-point BIC gain}, and at $K=20$ (where dense solvers become intractable) finishes cleanly in \textbf{0.09\,s}.
+  \item \textbf{Linear-Time $O(n)$ PFA Scaling vs.\ $O(n^3)$ Dense VCV ($S = 25$ traits):} Across $n = 100 \to 1{,}000$ tips (Figure~\ref{fig:comp3}C), \texttt{autoPhylo}'s Felsenstein orthonormal PIC-EM stays nearly flat at \textbf{0.04--0.05\,s} while recovering the exact true factor count $K = 3/3$ at every size, overtaking cubic \texttt{phytools::phyl.pca} ($0.19$\,s at $n=1{,}000$, $3.8\times$ slower without automatic rank selection).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_competitor_and_hiv.pdf}
+  \caption{Real DRC HIV-1 phylodynamics and head-to-head CRAN competitor benchmarks (\texttt{benchmarks/03\_competitor\_benchmarks.R}). \textbf{(A)} Real 193-tip DRC HIV-1 epidemic (\texttt{ape::hivtree.newick}): smooth REML \texttt{autoPhylo} Skygrid ($<0.01$\,s, 95\% confidence band) vs.\ generalised \texttt{ape::skyline}. \textbf{(B)} Discrete CTMC wall-clock scaling across $K=4$--$20$ locations ($72$--$2{,}061\times$ faster than \texttt{ape::ace} and \texttt{phytools::fitMk}). \textbf{(C)} $O(n)$ Felsenstein PIC-EM PFA vs.\ $O(n^3)$ \texttt{phytools::phyl.pca} and dense \texttt{ape::vcv} inversion.}
+  \label{fig:comp3}
+\end{figure}
+
+\subsection{Five-Module Adversarial Simulation Validation}
+\label{sec:res_sim}
+
+Across adversarial simulations covering all five modules (\texttt{benchmarks/01\_simulation\_benchmarks.R}; Figure~\ref{fig:sim}):
+\begin{enumerate}
+  \item \textbf{Skygrid demographic wave:} Recovers sinusoidal boom--bust effective population trajectories at $r(\log\hat{N}_e, \log N_e^*) = \mathbf{0.970}$ with \textbf{97.8\%} pointwise 95\% CI coverage in \textbf{0.003\,s}.
+  \item \textbf{UCLN relaxed clock ($n=120$, 3\,kb):} Achieves $9.8\%$ mean-rate relative RMSE and $15.2\%$ root-age relative RMSE in $0.04$\,s. As discussed transparently in Section~\ref{sec:discussion}, jointly optimising all $n-1$ free internal node ages on short 3\,kb genomes absorbs part of the branch-rate heterogeneity ($\hat{\sigma}_{\text{clk}} = 0.123$ vs.\ $0.35$, yielding $70\%$ rate and $55\%$ root Wald coverage), motivating \texttt{phylo\_ensemble()} bootstrap pooling on short alignments.
+  \item \textbf{Sparse CTMC ($K=10$, 45 candidate pairs) \& 100-replicate Clade UI:} Recovers true migration backbones at \textbf{$F_1 = 0.880$} (Precision $0.934$, Recall $0.835$, BIC gain $+172.4$ over dense CTMC) in \textbf{0.16\,s}, while 100 patristically disjoint clade-block null replicates incur \textbf{0/100 (0.0\%)} false positives under both exact Universal Inference and \texttt{train\_refit}.
+  \item \textbf{Heavy-tailed continuous RRW ($\nu=3$):} Cuts ancestral geographic coordinate RMSE from $0.445$ (homogeneous Brownian motion) to \textbf{0.378} ($r = \mathbf{0.9913}$) in \textbf{0.003\,s}.
+  \item \textbf{Automatic-rank $O(n)$ PFA:} Recovers exact rank $K = 0$ in \textbf{15/15 (100\%)} null replicates and exact $K = 3$ in \textbf{15/15 (100\%)} signal replicates (evolutionary covariance correlation $r = \mathbf{0.9943}$) in \textbf{0.043\,s}.
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_phylo_simulation.pdf}
+  \caption{Adversarial five-module simulation benchmarks (\texttt{benchmarks/01\_simulation\_benchmarks.R}). \textbf{(A)} Coalescent Skygrid boom--bust demographic wave ($97.8\%$ pointwise 95\% CI coverage in $0.003$\,s). \textbf{(B)} 100-replicate clade-disjoint CTMC Universal Inference ($0\%$ null FWER, $F_1 = 0.880$). \textbf{(C)} Heavy-tailed Student-$t_3$ RRW vs.\ Brownian ancestral error ($r=0.9913$). \textbf{(D)} Exact $15/15$ null and $15/15$ signal $O(n)$ PFA rank recovery.}
+  \label{fig:sim}
+\end{figure}
+
+\subsection{Empirical Phylogenies and Full 1,000-Tip Viral Outbreak Pipeline}
+\label{sec:res_outbreak}
+
+Across three additional classic empirical datasets (\texttt{benchmarks/02\_outbreak1000\_and\_empirical.R}; Figure~\ref{fig:outbreak}):
+\begin{itemize}
+  \item \textbf{Bootstrap Tree-Ensemble Dating (\texttt{ape::woodmouse}):} Dating a 20-tree bootstrap ensemble of woodmouse cytochrome~$b$ alignments (965\,bp) via \texttt{phylo\_ensemble()} finishes in \textbf{0.06\,s} ($\hat{\mu} = 0.00895$, Rubin total SE $0.00339$, seamlessly combining within-tree and topological variance).
+  \item \textbf{Mammalian Life-History PFA (\texttt{ape::carnivora}):} \texttt{phylo\_factors()} decomposes 10 correlated mammalian traits across carnivores into $K = 2$ canonical evolutionary axes (body/brain allometric size vs.\ reproductive pace-of-life; Figure~\ref{fig:outbreak}B) in \textbf{0.03\,s}.
+  \item \textbf{Avian Family Diversification (\texttt{ape::bird.families}):} \texttt{phylo\_skygrid()} reconstructs the deep lineage-through-time effective diversification curve across 137 bird families in \textbf{$<0.01$\,s}.
+  \item \textbf{Full 1,000-Tip, 25-Location, 30-Trait Two-Wave Viral Outbreak:} Running all five modules end-to-end on a realistic large outbreak (Table~\ref{tab:outbreak} and Figure~\ref{fig:outbreak}A,C) completes in \textbf{12.83\,s on 1 thread} and \textbf{2.65\,s total on 8 OpenMP threads} ($4.8\times$ parallel speedup vs.\ days in \texttt{BEAST} MCMC): Skygrid achieves $r(\log N_e) = 0.988$ ($100\%$ coverage) in $0.01$\,s; 10\,kb UCLN dating hits $0.5\%$ rate error ($1.507\times 10^{-3}$ vs.\ $1.500\times 10^{-3}$) in $0.17$\,s; 25-location sparse CTMC (300 candidate pairs) achieves $F_1 = 0.800$ (24~TP, 5~FP) with clade-disjoint UI $\log e = +98.3$ in $2.42$\,s; Student-$t_{3.5}$ RRW recovers ancestral coordinates at $r = 0.9919$ in $0.01$\,s; and 30-trait PFA recovers exact $K = 4/4$ ($r(\hat{\boldsymbol{\Sigma}}_{\text{ev}}, \boldsymbol{\Sigma}^*_{\text{ev}}) = 0.9980$) in $0.04$\,s.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Full 1,000-tip / 25-location / 30-trait two-wave viral outbreak pipeline runtimes and accuracy across all five \texttt{autoPhylo} modules (Intel i9-11950H laptop).}
+\label{tab:outbreak}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccl@{}}
+\toprule
+\textbf{Module} & \textbf{1 Thread (s)} & \textbf{8 Threads (s)} & \textbf{Verified Outbreak Accuracy} \\
+\midrule
+Skygrid (50 intervals, 2-wave) & 0.01 & \textbf{0.01} & $r(\log N_e)=0.988$, $100\%$ 95\% CI coverage \\
+UCLN Relaxed Clock (10\,kb genome) & 0.77 & \textbf{0.17} & Rate err $0.5\%$ ($1.507\times 10^{-3}$ vs.\ $1.500\times 10^{-3}$) \\
+Sparse Discrete CTMC (25 loc, 300 pairs) & 12.00 & \textbf{2.42} & $F_1 = 0.800$ (24~TP, 5~FP), clade UI $\log e = +98.3$ \\
+Heavy-Tailed Continuous RRW ($\nu=3.5$) & 0.01 & \textbf{0.01} & Ancestral coordinate $r = 0.9919$ \\
+Phylogenetic Factor Analysis (30 traits) & 0.04 & \textbf{0.04} & Exact rank $K=4/4$, $\boldsymbol{\Sigma}_{\text{ev}}\;r = 0.9980$ \\
+\midrule
+\textbf{Total 5-Module Outbreak Pipeline} & \textbf{12.83} & \textbf{2.65} & \textbf{2.65 seconds vs.\ days--weeks in MCMC} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_outbreak1000_and_empirical.pdf}
+  \caption{Empirical and 1,000-tip viral outbreak pipeline (\texttt{benchmarks/02\_outbreak1000\_and\_empirical.R}). \textbf{(A)} 1,000-tip two-wave Skygrid reconstruction in $0.01$\,s ($r=0.988$). \textbf{(B)} \texttt{ape::carnivora} 10-trait $O(n)$ PFA ($K=2$ in $0.03$\,s). \textbf{(C)} 8-thread runtimes across all five modules ($2.65$\,s total).}
+  \label{fig:outbreak}
+\end{figure}

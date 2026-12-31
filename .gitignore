@@ -1,0 +1,15 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.o
+*.so
+*.dll
+*.tar.gz
+*.Rcheck
+autoPhylo-paper/source/*.aux
+autoPhylo-paper/source/*.bbl
+autoPhylo-paper/source/*.blg
+autoPhylo-paper/source/*.log
+autoPhylo-paper/source/*.out
+autoPhylo-paper/source/*.toc

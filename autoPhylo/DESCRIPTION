@@ -1,0 +1,35 @@
+Package: autoPhylo
+Type: Package
+Title: Fast Penalised-ML Phylodynamics, Relaxed Clocks, Sparse Phylogeography and Phylogenetic Factor Analysis
+Version: 0.2.0
+Date: 2026-12-29
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+                  email = "tom.wenseleers@kuleuven.be")
+Description: Fast linear-time O(n) R/C++17 OpenMP framework for penalised
+    maximum likelihood and empirical-Bayes phylodynamics, molecular dating,
+    discrete and continuous phylogeography, and multivariate phylogenetic
+    factor analysis (PFA). Unifies five core phylogenetic workflows without
+    multi-day MCMC: (1) exact coalescent Skygrid demographic reconstruction via
+    Fellner-Schall REML and Newton-Raphson; (2) heterochronous relaxed
+    molecular clock dating via exact diffeomorphic cone constraints and 9-point
+    Gauss-Hermite branch-rate marginalisation; (3) O(n K^2) CTMC discrete
+    phylogeography with Fisher-calibrated L0 sparse migration-route selection
+    and clade-disjoint Universal Inference e-values (replacing BSSVS); (4) O(n)
+    Kalman message-passing heavy-tailed Relaxed Random Walk (RRW) continuous
+    phylogeography; and (5) exact independent-contrasts automatic-rank
+    Phylogenetic Factor Analysis, plus Laplace-evidence-weighted tree ensemble
+    uncertainty propagation.
+URL: https://tomwenseleers.github.io/autoPhylo/,
+    https://github.com/tomwenseleers/autoPhylo
+BugReports: https://github.com/tomwenseleers/autoPhylo/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: ape, Rcpp, stats
+LinkingTo: Rcpp
+Suggests: ggplot2, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+VignetteBuilder: knitr
+SystemRequirements: C++17, OpenMP (optional)
+NeedsCompilation: yes
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

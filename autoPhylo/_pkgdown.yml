@@ -1,0 +1,35 @@
+url: https://tomwenseleers.github.io/autoPhylo/
+destination: ../docs
+template:
+  bootstrap: 5
+  bootswatch: flatly
+
+navbar:
+  structure:
+    left: [intro, reference, articles]
+    right: [search, github]
+  components:
+    articles:
+      text: Articles
+      menu:
+      - text: Getting Started with autoPhylo
+        href: articles/autoPhylo.html
+      - text: Benchmarks, Empirical Trees & 1,000-Tip Viral Outbreak Scaling
+        href: articles/benchmarks.html
+
+reference:
+- title: Phylodynamics & Relaxed Molecular Clocks
+  contents:
+  - phylo_skygrid
+  - phylo_clock
+- title: Discrete & Continuous Phylogeography & PFA
+  contents:
+  - phylo_geo_discrete
+  - phylo_geo_continuous
+  - phylo_factors
+- title: Validation, Tree Ensembles & Simulators
+  contents:
+  - validate_phylo
+  - phylo_ensemble
+  - sim_phylo
+  - plot.autoPhylo_skygrid

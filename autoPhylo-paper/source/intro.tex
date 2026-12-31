@@ -1,0 +1,93 @@
+\section{Introduction}
+\label{sec:intro}
+
+Modern genomic epidemiology, macroevolution, and viral phylodynamics revolve around five foundational statistical workflows unified inside full Bayesian Markov chain Monte Carlo (MCMC) platforms such as \texttt{BEAST 1.10} \citep{suchard2018bayesian} and \texttt{BEAST 2.5} \citep{bouckaert2019beast}:
+\begin{enumerate}
+  \item \textbf{Nonparametric coalescent demographic inference} via the Gaussian Markov random field (GMRF) Skyride and Skygrid models \citep{pybus2000integrated,strimmer2001exploring,drummond2005bayesian,minin2008smooth,gill2013improving}, reconstructing effective population size trajectories $N_e(t)$ directly from timed genealogies;
+  \item \textbf{Relaxed molecular clock dating} under the uncorrelated log-normal (UCLN) clock \citep{drummond2006relaxed}, estimating evolutionary rates and node divergence times from heterochronous pathogen genomes when substitution rates vary across lineages;
+  \item \textbf{Discrete phylogeography with sparse migration discovery} via continuous-time Markov chains (CTMCs) and Bayesian stochastic search variable selection (BSSVS; \citealt{lemey2009bayesian,lemey2014unifying,faria2014early}), inferring directional transmission corridors across $K$ geographic locations or host species;
+  \item \textbf{Continuous phylogeography} via heavy-tailed relaxed random walks (RRWs; \citealt{lemey2010phylogeography}), modelling geographic dispersal over latitude and longitude while accommodating rare long-distance jumps that violate homogeneous Brownian diffusion; and
+  \item \textbf{Multivariate phylogenetic factor analysis (PFA)} \citep{tolkoff2018phylogenetic,hassler2020inferring}, decomposing high-dimensional correlated phenotypes measured across $n$ taxa into a parsimonious set of orthogonal evolutionary latent factors.
+\end{enumerate}
+
+While Bayesian MCMC in \texttt{BEAST} provides gold-standard joint posterior sampling across tree topologies and model parameters, real-time outbreak surveillance and global phylogenomic datasets containing $n = 1{,}000$--$50{,}000$ viral genomes across $K = 20$--$50$ regions have exposed severe computational bottlenecks \citep{hadfield2018nextstrain,baele2025beast}. Full MCMC over relaxed clocks and discrete BSSVS indicator vectors routinely demands days to weeks of cluster compute, suffers acute mixing bottlenecks across $\binom{K}{2}$ binary route indicators, and makes exploratory sensitivity checks across alternative substitution models or tree sets practically impossible.
+
+Existing fast frequentist and approximate tools solve only isolated pieces of this ecosystem (Table~\ref{tab:phylo_comp}). For demographic reconstruction, \texttt{ape::skyline()} \citep{strimmer2001exploring,paradis2019ape} computes unsmoothed piecewise estimates without REML precision tuning or confidence bands, whereas INLA-based coalescent tools (\texttt{phylodyn}; \citealt{palacios2012integrated,palacios2013gaussian,karcher2017phylodyn}) depend on non-CRAN external binaries. For molecular dating, \texttt{LSD} \citep{to2016fast}, \texttt{treedater} \citep{volz2017scalable}, \texttt{TreeTime} \citep{sagulenko2018treetime}, \texttt{ape::chronos} \citep{sanderson2002estimating,paradis2013molecular}, and convex-dating solvers \citep{didier2024fast} accelerate divergence-time estimation, yet do not integrate with sparse CTMC phylogeography, heavy-tailed RRW diffusion, or automatic-rank PFA. Conversely, dense discrete-trait ML solvers such as \texttt{ape::ace()} and \texttt{phytools::fitMk()} \citep{revell2024phytools} optimise all $K(K-1)/2$ symmetric rate parameters via general-purpose numerical optimisers without sparsity or analytical spectral EM, stalling beyond $K \approx 10$ locations, while dense phylogenetic PCA (\texttt{phytools::phyl.pca()}; \citealt{revell2009size}) incurs $O(n^3)$ variance--covariance matrix inversions. Recent variational Bayesian phylogenetic methods \citep{zhang2019variational,fourment2019evaluating} and linear-time Hamiltonian Monte Carlo \citep{fisher2021scalable} represent exciting advances within probabilistic programming, yet remain complex to deploy across all five comparative and phylodynamic domains in routine R workflows.
+
+\subsection{A Unified Linear-Time $O(n)$ Penalised-ML and Empirical-Bayes Framework}
+
+We present \texttt{autoPhylo} (v0.2.0), a lean, zero-dependency R/C++17 OpenMP package (\url{https://github.com/tomwenseleers/autoPhylo}) that expresses all five flagship \texttt{BEAST} workflows inside a single compiled linear-time $O(n)$ penalised maximum-likelihood and empirical-Bayes architecture—without a single MCMC chain or $O(n^3)$ phylogenetic covariance inversion (Figure~\ref{fig:arch}):
+\begin{itemize}
+  \item \textbf{\texttt{phylo\_skygrid()}:} Exact concave Kingman coalescent Newton--Raphson with Fellner--Schall REML precision tuning \citep{wood2017fellner} and observed-Hessian confidence bands in milliseconds.
+  \item \textbf{\texttt{phylo\_clock()}:} Exact $C^\infty$ node-age cone diffeomorphism paired with 9-point Gauss--Hermite UCLN branch-rate marginalisation and $O(n)$ reverse-mode adjoint gradients inside OpenMP L-BFGS.
+  \item \textbf{\texttt{phylo\_geo\_discrete()}:} Pure C++17 cyclic Jacobi eigendecomposition with OpenMP branch parallelisation, $O(nK^2)$ Hobolth--Jensen / Minin--Suchard spectral EM \citep{hobolth2005statistical,minin2008counting}, Fisher-calibrated $L_0$ BIC sparse route pruning (a fast deterministic counterpart to BSSVS), and clade-disjoint Universal Inference e-values \citep{wasserman2020universal} via \texttt{validate\_phylo()}.
+  \item \textbf{\texttt{phylo\_geo\_continuous()}:} $O(nD)$ Felsenstein pruning and Kalman pre-order smoothing for exact heavy-tailed Student-$t_\nu$ relaxed random walk diffusion \citep{lemey2010phylogeography}.
+  \item \textbf{\texttt{phylo\_factors()} \& \texttt{phylo\_ensemble()}:} $O(nS)$ Felsenstein orthonormal independent contrasts \citep{felsenstein1985phylogenies} powering millisecond exact EM phylogenetic factor analysis with automatic BIC rank selection, paired with Rubin's-rules and Laplace-evidence ensemble aggregation across bootstrap or fast-ML tree distributions \citep{rubin1987multiple,minh2020iqtree}.
+\end{itemize}
+
+Following \textit{Molecular Biology and Evolution} conventions, Section~\ref{sec:results} presents the new approaches alongside empirical benchmarks against \texttt{ape}, \texttt{treedater}, and \texttt{phytools} plus real-world DRC HIV-1, \textit{woodmouse}, \textit{Carnivora}, avian, and 1,000-tip viral outbreak analyses; Section~\ref{sec:discussion} evaluates trade-offs against full Bayesian MCMC (\texttt{BEAST}); Section~\ref{sec:methods} details the five $O(n)$ algorithms; and Appendices~S1--S4 provide complete mathematical derivations.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=4pt, draw=mbeBlue, fill=mbeLight, thick,
+              text width=3.45cm, align=center, minimum height=1.0cm, font=\small},
+  core/.style={rectangle, rounded corners=5pt, draw=mbeAmber, fill=mbeAmber!10, very thick,
+               text width=4.85cm, align=center, minimum height=1.02cm, font=\small\bfseries},
+  outbox/.style={rectangle, rounded corners=4pt, draw=mbeBlue, fill=mbeBlue!8, thick,
+                 text width=3.65cm, align=center, minimum height=1.0cm, font=\small},
+  arr/.style={-{Stealth[length=2.3mm]}, thick, color=mbeBlue}
+]
+  \node[box] (in1) {\textbf{Timed / Sub.\ Tree}\\Heterochronous or\\ultrametric \texttt{phylo}\\or $B$-tree ensemble};
+  \node[box, below=0.38cm of in1] (in2) {\textbf{Geographic Traits}\\Discrete $K$-state labels\\or continuous 2-D\\lat/lon coordinates};
+  \node[box, below=0.38cm of in2] (in3) {\textbf{Multivariate Phenotypes}\\\small $S$ correlated tip traits\\(zero $n\times n$ VCV!)};
+
+  \node[core, right=0.95cm of in1, yshift=0.55cm] (m1) {1.\ Skygrid Coalescent REML\\{\normalfont\footnotesize Concave Newton + Fellner--Schall $\tau$ ($O(n)$)}};
+  \node[core, below=0.25cm of m1] (m2) {2.\ Cone-Diffeo UCLN Clock\\{\normalfont\footnotesize 9-pt GH + $O(n)$ adjoint L-BFGS}};
+  \node[core, below=0.25cm of m2] (m3) {3.\ Sparse CTMC Phylogeography\\{\normalfont\footnotesize Spectral EM + $L_0$ BIC + clade UI ($O(nK^2)$)}};
+  \node[core, below=0.25cm of m3] (m4) {4.\ Heavy-Tailed Student-$t_\nu$ RRW\\{\normalfont\footnotesize Post-order Felsenstein + Kalman ($O(nD)$)}};
+  \node[core, below=0.25cm of m4] (m5) {5.\ Orthonormal PIC-EM PFA\\{\normalfont\footnotesize $O(nS)$ Felsenstein contrasts + auto $K$}};
+
+  \node[outbox, right=0.95cm of m2, yshift=0.25cm] (out1) {\textbf{Phylodynamics \& Dating}\\Smooth $N_e(t)$ + 95\% bands,\\UCLN time tree \& rates,\\Rubin tree-ensemble SEs};
+  \node[outbox, below=0.45cm of out1] (out2) {\textbf{Validated Transmission}\\Sparse migration backbone,\\clade-disjoint UI $\log e$,\\ancestral RRW trajectories};
+  \node[outbox, below=0.45cm of out2] (out3) {\textbf{Evolutionary Modules}\\Auto-rank latent axes,\\evolutionary $\hat{\boldsymbol{\Sigma}}_{\text{ev}}$,\\1k-tip pipeline in 2.65\,s};
+
+  \draw[arr] (in1.east) -- (m1.west);
+  \draw[arr] (in1.east) -- (m2.west);
+  \draw[arr] (in2.east) -- (m3.west);
+  \draw[arr] (in2.east) -- (m4.west);
+  \draw[arr] (in3.east) -- (m5.west);
+  \draw[arr] (m1.east) -- (out1.west);
+  \draw[arr] (m2.east) -- (out1.west);
+  \draw[arr] (m3.east) -- (out2.west);
+  \draw[arr] (m4.east) -- (out2.west);
+  \draw[arr] (m5.east) -- (out3.west);
+\end{tikzpicture}%
+}
+\caption{Unified $O(n)$ C++17 OpenMP architecture of \texttt{autoPhylo} v0.2.0. Five flagship phylodynamic, phylogeographic, and comparative modules operate strictly in linear tree time without constructing $n \times n$ phylogenetic covariance matrices or running MCMC chains, completing a full 1,000-tip / 25-location / 30-trait viral outbreak analysis in $2.65$\,s on 8 threads.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of \texttt{autoPhylo} v0.2.0 against flagship phylodynamic, dating, phylogeography, and comparative software.}
+\label{tab:phylo_comp}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Module / Feature} & \textbf{\texttt{autoPhylo}} & \textbf{\texttt{BEAST 1.10/2}} & \textbf{\texttt{treedater}/\texttt{TreeTime}} & \textbf{\texttt{ape}} & \textbf{\texttt{phytools}} & \textbf{\texttt{phylodyn}} \\
+\midrule
+Coalescent Skygrid + REML bands & \textbf{Yes ($0.01$\,s)} & Yes (MCMC) & Skyline only & Unsmoothed & No & INLA (ext.) \\
+UCLN Relaxed Clock ($O(n)$) & \textbf{Yes (GH + L-BFGS)} & Yes (MCMC) & Yes (EM/ML) & \texttt{chronos} (slow) & No & No \\
+Sparse CTMC ($K \ge 20$ locations) & \textbf{Yes ($L_0$ EM, $2.4$\,s)} & BSSVS (days) & Mugration (dense) & \texttt{ace} (stalls) & \texttt{fitMk} (stalls) & No \\
+Heavy-Tailed Continuous RRW & \textbf{Yes ($O(n)$ Kalman)} & Yes (MCMC) & No & BM only & BM only & No \\
+$O(n)$ Auto-Rank PFA & \textbf{Yes (PIC-EM, $0.04$\,s)} & Yes (MCMC) & No & No & $O(n^3)$ \texttt{phyl.pca} & No \\
+Clade-Disjoint Universal Inf. & \textbf{Yes (exact $\log e$)} & Bayes factors & No & No & No & No \\
+Rubin Tree-Ensemble Pooling & \textbf{Native} & Joint MCMC & Bootstrap & Manual & Manual & No \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

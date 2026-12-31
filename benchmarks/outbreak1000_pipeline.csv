@@ -1,0 +1,6 @@
+"Module","Time_1t_s","Time_8t_s","Key_Metric"
+"Skygrid (50 intervals)",0.01,0.01,"cor=0.988, cov=100%"
+"UCLN Relaxed Clock (10kb)",0.77,0.17,"rate err=0.5%, sd=0.19"
+"Sparse Discrete CTMC (25 loc)",12,2.42,"F1=0.800 (TP=24, FP=5)"
+"Continuous RRW (nu=3.5)",0.0100000000000016,0.0100000000000016,"Ancestral r=0.9919"
+"PFA (30 traits)",0.0399999999999991,0.0399999999999991,"Exact K=4/4"

@@ -1,0 +1,124 @@
+% =============================================================================
+% Molecular Biology and Evolution (MBE) — Methods / Resource Manuscript
+% autoPhylo v0.2.0: Linear-Time Penalised Maximum-Likelihood Phylodynamics,
+% Relaxed Molecular Clocks, Sparse Phylogeography, and Phylogenetic Factor Analysis
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.25cm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\definecolor{mbeBlue}{HTML}{0F4C81}
+\definecolor{mbeAmber}{HTML}{B45309}
+\definecolor{mbeLight}{HTML}{F0F5FA}
+\definecolor{mbeGray}{HTML}{4A5568}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=mbeBlue,
+  citecolor=mbeBlue,
+  urlcolor=mbeAmber,
+  pdftitle={autoPhylo: Linear-Time Penalised Maximum-Likelihood Phylodynamics, Relaxed Clocks, Sparse Phylogeography, and Phylogenetic Factor Analysis},
+  pdfauthor={Tom Wenseleers}
+}
+
+\pagestyle{myheadings}
+\markright{\small\textit{\textcolor{mbeGray}{Molecular Biology and Evolution --- Methods \hfill Wenseleers: \texttt{autoPhylo}\hspace{1.4em}}}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.2ex \@plus -1ex \@minus -.2ex}{1.6ex \@plus .2ex}{\normalfont\large\bfseries\color{mbeBlue}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-2.4ex \@plus -.8ex \@minus -.2ex}{1.0ex \@plus .2ex}{\normalfont\normalsize\bfseries\color{mbeAmber}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.8ex \@plus -.5ex \@minus -.2ex}{0.7ex \@plus .2ex}{\normalfont\normalsize\itshape\color{mbeBlue}}}
+\makeatother
+
+\captionsetup{font=small,labelfont={bf,color=mbeBlue},textfont=normalfont}
+\lstset{
+  language=R, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{mbeBlue}\bfseries,
+  commentstyle=\color{mbeGray}\itshape, stringstyle=\color{mbeAmber},
+  backgroundcolor=\color{mbeLight}, frame=single, rulecolor=\color{mbeBlue!30},
+  breaklines=true, showstringspaces=false, xleftmargin=0.6em, xrightmargin=0.6em
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pkg}[1]{\textsf{#1}}
+
+\newcounter{algcnt}
+\newenvironment{algbox}[2]{%
+  \refstepcounter{algcnt}%
+  \par\medskip\noindent
+  \begin{center}
+  \begin{minipage}{0.97\linewidth}
+  \hrule height 1pt\smallskip
+  \noindent\textbf{\color{mbeBlue}Algorithm #1:\; #2}\par\smallskip\hrule height 0.4pt\smallskip
+  \small
+}{%
+  \smallskip\hrule height 1pt
+  \end{minipage}
+  \end{center}\medskip
+}
+
+\newtheorem{proposition}{Proposition}[section]
+\onehalfspacing
+
+\begin{document}
+\thispagestyle{plain}
+
+\begin{flushleft}
+  {\footnotesize\bfseries\textcolor{mbeAmber}{METHODS \quad|\quad MOLECULAR BIOLOGY AND EVOLUTION}}\\[0.5em]
+  {\LARGE\bfseries\color{mbeBlue} \texttt{autoPhylo}: Linear-Time Penalised Maximum-Likelihood Phylodynamics, Relaxed Molecular Clocks, Sparse Phylogeography, and Phylogenetic Factor Analysis}\\[1.0em]
+  {\large\bfseries Tom Wenseleers$^{1,*}$}\\[0.4em]
+  {\small\color{mbeGray}
+    $^{1}$Laboratory of Socioecology and Social Evolution, Department of Biology, KU Leuven, Celestijnenlaan 200R, 3001 Leuven, Belgium.\\
+    $^{*}$Correspondence: \texttt{tom.wenseleers@kuleuven.be}
+  }\\[0.5em]
+  {\footnotesize\color{mbeGray}\textbf{Package version:} \texttt{autoPhylo} 0.2.0 \quad|\quad \textbf{Code:} \url{https://github.com/tomwenseleers/autoPhylo} \quad|\quad \textbf{Docs:} \url{https://tomwenseleers.github.io/autoPhylo/}}
+\end{flushleft}
+
+\vspace{0.2em}
+\noindent\rule{\textwidth}{0.9pt}
+
+\input{abstract}
+
+\noindent\rule{\textwidth}{0.6pt}
+
+\input{intro}
+\input{results}
+\input{discussion}
+\input{methods}
+
+\section*{Acknowledgements}
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+
+\section*{Data and Code Availability}
+The \texttt{autoPhylo} R/C++17 package, documentation website, and full benchmark reproducibility scripts are openly available at \url{https://github.com/tomwenseleers/autoPhylo} and \url{https://tomwenseleers.github.io/autoPhylo/}. Real phylogenetic datasets (\texttt{hivtree.newick}, \texttt{woodmouse}, \texttt{carnivora}, and \texttt{bird.families}) are publicly bundled in \texttt{ape} \citep{paradis2019ape}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\thesection}{Appendix S\arabic{section}}
+\input{appendix}
+
+\end{document}

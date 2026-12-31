@@ -1,0 +1,58 @@
+---
+title: "Getting Started with autoPhylo"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started with autoPhylo}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+`autoPhylo` delivers **linear-time $O(n)$ penalised-ML and empirical-Bayes**
+implementations of five flagship BEAST phylogenetic workflows — coalescent
+Skygrid phylodynamics, UCLN relaxed molecular clocks, sparse CTMC discrete
+phylogeography, heavy-tailed RRW continuous phylogeography, and automatic-rank
+Phylogenetic Factor Analysis — in compiled C++17 OpenMP.
+
+## 1. Coalescent Skygrid Demographic Reconstruction
+
+```{r skygrid}
+library(autoPhylo)
+
+sim_sg <- sim_skygrid_tree(n_tips = 180L, seed = 1L)
+fit_sg <- phylo_skygrid(sim_sg$tree, n_grid = 30L)
+print(fit_sg)
+```
+
+## 2. Relaxed Molecular Clock Dating (UCLN)
+
+```{r clock}
+sim_cl <- sim_clock_tree(n_tips = 100L, rate_true = 2e-3, clock_sd_true = 0.35, seq_len = 3000, seed = 2L)
+fit_cl <- phylo_clock(sim_cl$sub_tree, tip_dates = sim_cl$tip_dates, seq_len = 3000, ncores = 2L)
+print(fit_cl)
+```
+
+## 3. Sparse Discrete Phylogeography & Clade-Disjoint Universal Inference
+
+```{r discrete}
+sim_dg <- sim_discrete_geo(n_tips = 200L, K = 8L, n_extra_routes = 3L, seed = 3L)
+fit_dg <- phylo_geo_discrete(sim_dg$tree, sim_dg$locations, sparse = TRUE, ncores = 2L)
+print(fit_dg)
+val <- validate_phylo(sim_dg$tree, sim_dg$locations, null_mode = "val_refit", ncores = 2L)
+cat(sprintf("Clade-disjoint UI log(e) = %.2f | Confirmed = %s\n", val$log_e, val$confirmed))
+```
+
+## 4. Heavy-Tailed Continuous RRW & Automatic-Rank PFA
+
+```{r cont_pfa}
+sim_cg <- sim_continuous_geo(n_tips = 180L, nu_true = 4.0, seed = 4L)
+fit_cg <- phylo_geo_continuous(sim_cg$tree, sim_cg$coords, nu = 4.0)
+print(fit_cg)
+
+sim_pf <- sim_phylo_factors(n_tips = 180L, S = 20L, K_true = 3L, seed = 5L)
+fit_pf <- phylo_factors(sim_pf$tree, sim_pf$Y, n_factors = "auto")
+print(fit_pf)
+```

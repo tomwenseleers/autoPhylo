@@ -1,0 +1,56 @@
+\section{Exact Coalescent Skygrid Concavity and Fellner--Schall REML}
+\label{app:skygrid}
+
+Let $0 = t_0 < t_1 < \dots < t_G = T_{\text{root}}$ be the Skygrid breakpoints and $\gamma_g = \log N_e(t_g)$. Partitioning the tree into elementary intervals $s$ where the lineage count $k_s$ is constant and summing within each grid bin $g$ yields sufficient statistics $C_g = \sum_{s\in g} c_s \ge 0$ and $A_g = \sum_{s\in g} \binom{k_s}{2}\Delta_s > 0$. The penalised log-likelihood
+\[
+  \mathcal{J}(\boldsymbol{\gamma}; \tau) = \sum_{g=1}^G \big(-C_g \gamma_g - A_g e^{-\gamma_g}\big) - \frac{\tau}{2}\boldsymbol{\gamma}^\top \mathbf{Q}_d \boldsymbol{\gamma}
+\]
+has exact gradient $g_g = -C_g + A_g e^{-\gamma_g} - \tau(\mathbf{Q}_d\boldsymbol{\gamma})_g$ and negative Hessian $\mathbf{H} = \operatorname{diag}(A_g e^{-\gamma_g}) + \tau \mathbf{Q}_d$. Because $A_g e^{-\gamma_g} > 0$ and $\mathbf{Q}_d \succeq 0$ (banded symmetric tridiagonal for $d=1$ or pentadiagonal for $d=2$ with null-space dimension $d$), $\mathbf{H} \succ 0$ everywhere and $\mathcal{J}$ is strictly concave with a unique global mode $\hat{\boldsymbol{\gamma}}(\tau)$. Differentiating the Laplace REML objective $\ell_{\text{REML}}(\tau) = \mathcal{J}(\hat{\boldsymbol{\gamma}}; \tau) + \frac{G-d}{2}\log\tau - \frac{1}{2}\log|\mathbf{H}|$ with respect to $\tau$ gives the exact stationary condition $\frac{G-d}{\tau} - \operatorname{tr}(\mathbf{H}^{-1}\mathbf{Q}_d) - \hat{\boldsymbol{\gamma}}^\top\mathbf{Q}_d\hat{\boldsymbol{\gamma}} = 0$, rearranging immediately into the strictly positive Fellner--Schall fixed-point iteration \eqref{eq:skygrid_reml} \citep{wood2017fellner}.
+
+\section{$O(n)$ Reverse-Mode Adjoint Through the Node-Age Cone Diffeomorphism}
+\label{app:clock}
+
+Under the pre-order cone map \eqref{eq:cone_diffeo}, every internal node $u$ has age $a_u$ depending linearly on its parent's age $a_{p(u)}$ through $\rho_u = \sigma(\xi_u) \in (0, 1)$: $a_u = a_{\min}(u) + \rho_u(a_{p(u)} - a_{\min}(u))$, with root $a_r = a_{\min}(r) + e^{\xi_r}$. For every branch $e = (p(u) \to u)$ of duration $\Delta_e = a_{p(u)} - a_u > 0$, 9-point Gauss--Hermite quadrature evaluates the marginal Poisson-LogNormal branch log-likelihood
+\[
+  \ell_e(\Delta_e, \mu, \sigma_{\text{clk}}) = \log \sum_{q=1}^9 \omega_q\, \exp\!\Big(x_e \log(L_{\text{seq}}\Delta_e r_{e,q}) - L_{\text{seq}}\Delta_e r_{e,q} - \log(x_e!)\Big),
+\]
+where $r_{e,q} = \mu \exp(\sigma_{\text{clk}} z_q - \sigma_{\text{clk}}^2/2)$, yielding exact branch derivative $d_e = \partial\ell_e/\partial\Delta_e = \sum_{q=1}^9 \tilde{w}_{e,q}(x_e/\Delta_e - L_{\text{seq}} r_{e,q})$. Defining the total adjoint $\bar{a}_u = \partial\ell/\partial a_u$ and traversing internal nodes strictly in \emph{post-order} (from children to root):
+\begin{enumerate}
+  \item Initialise $\bar{a}_u \leftarrow -d_{(p(u)\to u)} + \sum_{c \in \text{ch}(u)} d_{(u\to c)}$ (with $-d_{(p(u)\to u)} = 0$ at root $r$).
+  \item For each internal child $c \in \text{ch}(u)$, accumulate the chain-rule upstream contribution $\bar{a}_u \leftarrow \bar{a}_u + \rho_c \bar{a}_c$.
+  \item Emit the exact coordinate gradient:
+  \[
+    \frac{\partial \ell}{\partial \xi_u} = \bar{a}_u \cdot \rho_u(1 - \rho_u)\big(a_{p(u)} - a_{\min}(u)\big) \quad (u \neq r), \qquad
+    \frac{\partial \ell}{\partial \xi_r} = \bar{a}_r \cdot \exp(\xi_r).
+  \]
+\end{enumerate}
+This exact reverse-mode sweep executes in strictly $O(n)$ floating-point operations per L-BFGS step and avoids all finite-difference gradient noise.
+
+\section{Rank-1 Factorised $O(nK^2)$ Hobolth--Jensen Spectral EM Integrals}
+\label{app:ctmc}
+
+Let symmetric $\mathbf{Q} = \mathbf{U}\operatorname{diag}(\lambda_1,\dots,\lambda_K)\mathbf{U}^\top$ ($\mathbf{U}^\top\mathbf{U} = \mathbf{I}_K$). On branch $e$ of length $\Delta_e$, let $\mathbf{W}_e \in \mathbb{R}^{K\times K}$ contain the exact joint endpoint posterior probabilities $W_{e,ij} = \mathbb{P}(X_{p(e)} = i, X_e = j \mid \mathbf{Y}_{\text{tips}}, \mathbf{Q})$ obtained in $O(nK^2)$ from post-order and pre-order Felsenstein passes. By the spectral representation of \citet{hobolth2005statistical} and \citet{minin2008counting}, the expected transition count from $a$ to $b$ ($a \neq b$) and expected dwelling time in state $a$ on branch $e$ are
+\[
+  \hat{N}_{e,ab} = q_{ab} \sum_{i,j=1}^K \frac{W_{e,ij}}{P_{e,ij}} \sum_{r,s=1}^K U_{ir} U_{ar} U_{bs} U_{js}\, I_e(r, s), \qquad
+  \hat{T}_{e,a} = \sum_{i,j=1}^K \frac{W_{e,ij}}{P_{e,ij}} \sum_{r,s=1}^K U_{ir} U_{ar} U_{as} U_{js}\, I_e(r, s),
+\]
+where $I_e(r, s) = \Delta_e e^{\lambda_r \Delta_e}$ if $|\lambda_r - \lambda_s|\Delta_e < 10^{-7}$ and $(e^{\lambda_r\Delta_e} - e^{\lambda_s\Delta_e})/(\lambda_r - \lambda_s)$ otherwise. Directly evaluating the four-fold sum would cost $O(K^4)$ per branch. Instead, defining $\mathbf{M}_e \in \mathbb{R}^{K\times K}$ with $M_{e,ij} = W_{e,ij}/P_{e,ij}$, transforming to the eigen-basis $\tilde{\mathbf{M}}_e = \mathbf{U}^\top \mathbf{M}_e \mathbf{U}$ ($O(K^3)$ once, or $O(K^2)$ per matrix-vector), and taking the Hadamard product $\mathbf{G}_e = \tilde{\mathbf{M}}_e \odot \mathbf{I}_e$, rotating back via $\mathbf{S}_e = \mathbf{U}\mathbf{G}_e\mathbf{U}^\top$ yields \emph{all} expected counts and dwelling times simultaneously:
+\[
+  \hat{N}_{e,ab} = q_{ab}\, S_{e,ab} \quad (a \neq b), \qquad \hat{T}_{e,a} = S_{e,aa}.
+\]
+Summing $\mathbf{S} = \sum_e \mathbf{S}_e$ across OpenMP threads gives exact monotone EM updates $q_{ab}^{\text{new}} = q_{ab}(S_{ab} + S_{ba})/(S_{aa} + S_{bb})$ with zero $O(K^4)$ bottleneck.
+
+\section{$O(n)$ Kalman RRW Smoothing, Orthonormal PICs, and Clade-Disjoint Universal Inference}
+\label{app:rrw_ui}
+
+\subsection{$O(n)$ Heavy-Tailed RRW Message Passing}
+Given current branch variance multipliers $\tau_e > 0$ and $D \times D$ diffusion covariance $\boldsymbol{\Sigma}$, the effective scalar branch length is $\tilde{\Delta}_e = \Delta_e \tau_e$. Because every coordinate dimension shares the same tree scalar precision structure, one $O(n)$ post-order pass computes for every internal node $u$ with children $c \in \text{ch}(u)$ the exact upward precision $p^{\uparrow}_u = \sum_c (v^{\uparrow}_c + \tilde{\Delta}_c)^{-1}$ ($v^{\uparrow}_u = 1/p^{\uparrow}_u$, with $v^{\uparrow}_u = 0$ at observed tips) and upward mean $\mathbf{m}^{\uparrow}_u = v^{\uparrow}_u \sum_c (v^{\uparrow}_c + \tilde{\Delta}_c)^{-1}\mathbf{m}^{\uparrow}_c$. At the root $r$, the flat-prior MLE is $\hat{\mathbf{y}}_r = \mathbf{m}^{\uparrow}_r$ with posterior scalar variance $v_r = v^{\uparrow}_r$. One $O(n)$ pre-order Kalman pass then propagates from parent $p$ to child $u$ via shrinkage weight $\alpha_u = v^{\uparrow}_u / (v^{\uparrow}_u + \tilde{\Delta}_u)$:
+\[
+  \hat{\mathbf{y}}_u = (1 - \alpha_u)\mathbf{m}^{\uparrow}_u + \alpha_u \hat{\mathbf{y}}_p, \qquad
+  v_u = (1 - \alpha_u)v^{\uparrow}_u + \alpha_u^2 v_p, \qquad
+  \mathrm{Cov}(\mathbf{y}_u, \mathbf{y}_p \mid \mathbf{Y}) = \alpha_u v_p \boldsymbol{\Sigma},
+\]
+giving exact expected squared displacement $\mathbb{E}[(\mathbf{y}_u - \mathbf{y}_p)(\mathbf{y}_u - \mathbf{y}_p)^\top \mid \mathbf{Y}] = (\hat{\mathbf{y}}_u - \hat{\mathbf{y}}_p)(\hat{\mathbf{y}}_u - \hat{\mathbf{y}}_p)^\top + (v_u + v_p - 2\alpha_u v_p)\boldsymbol{\Sigma}$ in strictly $O(nD^2)$ time.
+
+\subsection{Clade-Disjoint Universal Inference for Discrete CTMC Networks}
+Partitioning tips into patristically disjoint clades $\mathcal{T}$ (training) and $\mathcal{V}$ (validation) restricts the validation likelihood to the induced subtree $\mathcal{T}_{\mathcal{V}}$. Under the composite null $H_0$ that all transition rates are equal ($\mathbf{Q}_0 = q_0(\mathbf{1}\mathbf{1}^\top - K\mathbf{I}_K)$, zero sparse corridor structure), the equal-rates validation MLE $\hat{\mathbf{Q}}_{0,\mathcal{V}}$ satisfies $\ell_{\mathcal{V}}(\hat{\mathbf{Q}}_{0,\mathcal{V}}) \ge \ell_{\mathcal{V}}(\mathbf{Q}^*)$ deterministically for every $\mathbf{Q}^* \in \Theta_0$. Because the trained sparse generator $\hat{\mathbf{Q}}_1$ (with a fixed 95/5 floor toward the uniform generator strictly learned on $\mathcal{T}$) defines a properly normalised probability mass function over validation tip states independent of $\mathcal{V}$ given the root state, $E_{\text{UI}} = \exp(\ell_{\mathcal{V}}(\hat{\mathbf{Q}}_1) - \ell_{\mathcal{V}}(\hat{\mathbf{Q}}_{0,\mathcal{V}}))$ controls Type-I error rigorously ($\mathbb{P}_{H_0}(E_{\text{UI}} \ge 1/\alpha) \le \alpha$; \citealt{wasserman2020universal}), verified at $0/100$ false positives across 100 clade-disjoint null replicates.

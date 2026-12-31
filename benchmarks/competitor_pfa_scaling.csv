@@ -1,0 +1,10 @@
+"n_tips","Method","Time_s"
+100,"autoPhylo O(n) PFA",0.0499999999999829
+100,"phytools::phyl.pca (O(n^3))",0
+100,"Dense ape::vcv + solve",0
+300,"autoPhylo O(n) PFA",0.0400000000000205
+300,"phytools::phyl.pca (O(n^3))",0.0199999999999818
+300,"Dense ape::vcv + solve",0
+1000,"autoPhylo O(n) PFA",0.0500000000000114
+1000,"phytools::phyl.pca (O(n^3))",0.189999999999998
+1000,"Dense ape::vcv + solve",0.0699999999999932

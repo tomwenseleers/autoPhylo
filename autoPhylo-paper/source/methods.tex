@@ -1,0 +1,73 @@
+\section{Materials and Methods}
+\label{sec:methods}
+
+All five modules of \texttt{autoPhylo} (v0.2.0) are implemented in zero-dependency C++17 with OpenMP thread parallelisation (\texttt{src/phylo\_engine.cpp}) and operate strictly in linear $O(n)$ tree time via post-order and pre-order traversals of rooted bifurcating phylogenies represented by \texttt{ape::phylo} \citep{paradis2019ape}.
+
+\subsection{Module 1: Exact Kingman Coalescent Skygrid via Concave Newton and Fellner--Schall REML}
+\label{sec:meth_skygrid}
+
+Given a heterochronous or ultrametric time-scaled phylogeny with $n$ tips, let $0 = t_0 < t_1 < \dots < t_G = T_{\text{root}}$ partition the coalescent interval into $G$ grid bins with piecewise-constant log effective population size $\gamma_g = \log N_e(t)$ for $t \in [t_{g-1}, t_g)$ \citep{gill2013improving}. Every elementary sub-interval $s$ between consecutive sampling, coalescent, or grid-boundary events has duration $\Delta_s > 0$, active lineage count $k_s \ge 2$, and coalescent indicator $c_s \in \{0, 1\}$. Summing across sub-intervals inside bin $g$ collapses the entire tree into two sufficient statistics: $C_g = \sum_{s \in g} c_s$ (coalescent events) and $A_g = \sum_{s \in g} \binom{k_s}{2}\Delta_s$ (lineage-pair effort). The exact Kingman coalescent log-likelihood is strictly concave:
+\begin{equation}
+  \ell(\boldsymbol{\gamma}) = \sum_{g=1}^G \Big(-C_g \gamma_g - A_g e^{-\gamma_g}\Big).
+  \label{eq:skygrid_ll}
+\end{equation}
+Placing a first- or second-order GMRF smoothing penalty $-\frac{\tau}{2}\boldsymbol{\gamma}^\top \mathbf{Q}_d \boldsymbol{\gamma}$ ($d \in \{1, 2\}$), inner Newton--Raphson solves $(\operatorname{diag}(A_g e^{-\gamma_g}) + \tau \mathbf{Q}_d)\,\boldsymbol{\delta} = \mathbf{g}$ in $<10$ steps to machine precision, while outer Fellner--Schall REML \citep{wood2017fellner} updates the precision hyperparameter via
+\begin{equation}
+  \tau^{\text{new}} = \frac{(G - d) - \tau \operatorname{tr}(\mathbf{H}^{-1}\mathbf{Q}_d)}{\hat{\boldsymbol{\gamma}}^\top \mathbf{Q}_d \hat{\boldsymbol{\gamma}}},
+  \label{eq:skygrid_reml}
+\end{equation}
+delivering effective degrees of freedom $\operatorname{edf} = G - \tau\operatorname{tr}(\mathbf{H}^{-1}\mathbf{Q}_d)$ and calibrated pointwise 95\% confidence bands $\hat{\gamma}_g \pm 1.96\sqrt{(\mathbf{H}^{-1})_{gg}}$ in $<0.01$\,s (Appendix~S1).
+
+\subsection{Module 2: Cone-Diffeomorphic UCLN Relaxed Molecular Clock Dating}
+\label{sec:meth_clock}
+
+Given a rooted substitution tree with branch lengths $b_e \ge 0$, genome alignment length $L_{\text{seq}}$, and heterochronous tip sampling dates $t_u$ (converted to ages $a_u = t_{\max} - t_u \ge 0$ before the most recent tip), valid internal node ages must satisfy the open cone constraints $a_{p(u)} > a_u$ for every edge $(p(u) \to u)$. Precomputing the fixed minimum feasible age $a_{\min}(u) = \max_{v \in \text{desc}(u)} a_v$ in one $O(n)$ post-order sweep, \texttt{phylo\_clock()} maps unconstrained optimisation variables $\boldsymbol{\xi} \in \mathbb{R}^{n-1}$ bijectively onto the valid time-tree cone in one $O(n)$ pre-order sweep:
+\begin{equation}
+  a_{\text{root}} = a_{\min}(r) + \exp(\xi_r), \qquad
+  a_u = a_{\min}(u) + \sigma(\xi_u)\,\big(a_{p(u)} - a_{\min}(u)\big) \quad (u \neq r),
+  \label{eq:cone_diffeo}
+\end{equation}
+where $\sigma(\xi) = (1 + e^{-\xi})^{-1}$ is the logistic sigmoid, guaranteeing strictly positive branch durations $\Delta_e = a_{p(e)} - a_e > 0$ at every L-BFGS trial step without constrained barrier projection. Under the uncorrelated log-normal (UCLN) clock \citep{drummond2006relaxed}, observed substitution counts $x_e = \operatorname{round}(L_{\text{seq}} b_e)$ follow $x_e \mid r_e \sim \mathrm{Poisson}(L_{\text{seq}}\Delta_e r_e)$ with $r_e = \mu \exp(\sigma_{\text{clk}} z_e - \sigma_{\text{clk}}^2/2)$, $z_e \sim \mathcal{N}(0, 1)$. Marginalising $z_e$ via exact 9-point Gauss--Hermite quadrature on every branch in parallel across OpenMP threads gives smooth log-likelihood $\ell_e(\Delta_e, \mu, \sigma_{\text{clk}})$, while a single $O(n)$ post-order reverse-mode adjoint pass backpropagates exact analytical gradients $\partial\ell/\partial\boldsymbol{\xi}$ through \eqref{eq:cone_diffeo} into compiled L-BFGS (Appendix~S2).
+
+\subsection{Module 3: $O(nK^2)$ Sparse CTMC Discrete Phylogeography and Clade-Disjoint Universal Inference}
+\label{sec:meth_ctmc}
+
+For discrete tip states (locations or hosts) $y_u \in \{1,\dots,K\}$ evolving along a time-scaled tree under a reversible symmetric CTMC generator $\mathbf{Q} \in \mathbb{R}^{K\times K}$ ($Q_{ab} = Q_{ba} = q_{ab} \ge 0$ for $a \neq b$, $Q_{aa} = -\sum_{b\neq a} q_{ab}$), \texttt{phylo\_geo\_discrete()} eliminates $O(K^3)$ numerical black-box optimisers via exact spectral EM \citep{hobolth2005statistical,minin2008counting}:
+\begin{enumerate}
+  \item Diagonalise symmetric $\mathbf{Q} = \mathbf{U}\operatorname{diag}(\boldsymbol{\lambda})\mathbf{U}^\top$ once per EM sweep using pure C++17 cyclic Jacobi rotations, computing all branch transition matrices $\mathbf{P}_e = \exp(\mathbf{Q}\Delta_e) = \mathbf{U}\operatorname{diag}(e^{\boldsymbol{\lambda}\Delta_e})\mathbf{U}^\top$ in parallel across OpenMP threads.
+  \item Run underflow-safe log-scaled post-order Felsenstein pruning \citep{felsenstein1981evolutionary} and pre-order outside-likelihood sweeps to obtain exact branch endpoint posteriors $\mathbf{W}_e \in \mathbb{R}^{K\times K}$ in $O(nK^2)$.
+  \item Compute exact expected jump counts $\hat{N}_{ab}$ and expected state dwelling times $\hat{T}_a$ across all branches via rank-1 factorised Hobolth--Jensen spectral integrals $\mathbf{I}_e(r, s) = \int_0^{\Delta_e} e^{\lambda_r t + \lambda_s(\Delta_e - t)}\,dt$ (requiring $O(K^2)$ per branch instead of $O(K^4)$; Appendix~S3), giving exact closed-form monotone EM updates $q_{ab}^{\text{new}} = (\hat{N}_{ab} + \hat{N}_{ba}) / (\hat{T}_a + \hat{T}_b)$.
+  \item To recover a parsimonious transmission network without MCMC BSSVS indicator switching, Fisher-calibrated backward $L_0$ BIC pruning \citep{schwarz1978estimating} iteratively removes the weakest non-bridge migration route $(a, b)$ whenever removing $(a,b)$ improves $\mathrm{BIC} = -2\ell + |\mathcal{E}|\log n$ while preserving reachability across observed states, followed by exact EM refitting on the selected sparse route graph $\mathcal{E}$.
+\end{enumerate}
+For confirmatory route validation, \texttt{validate\_phylo()} partitions tips into patristically disjoint clade blocks (preventing sister-tip leakage) and compares the out-of-sample log-likelihood of the trained sparse generator $\hat{\mathbf{Q}}_{\text{train}}$ (stabilised with a 95/5 floor toward the uniform generator on unobserved validation states) against the validation-refitted equal-rates null $\hat{\mathbf{Q}}_{0,\mathcal{V}}$, yielding an exact finite-sample Universal Inference e-value $E_{\text{UI}}$ \citep{wasserman2020universal} (Appendix~S4).
+
+\subsection{Module 4: $O(nD)$ Heavy-Tailed Student-$t_\nu$ Continuous RRW Phylogeography}
+\label{sec:meth_rrw}
+
+Following \citet{lemey2010phylogeography}, heavy-tailed continuous spatial dispersal places a scale-mixture-of-normals prior on branch displacements $\mathbf{y}_u - \mathbf{y}_{p(u)} \sim \mathcal{N}_D(\mathbf{0},\; \Delta_e \tau_e \boldsymbol{\Sigma})$ with independent branch variance multipliers $\tau_e \sim \mathrm{InvGamma}(\nu/2, \nu/2)$, yielding marginal Student-$t_\nu$ jumps that tolerate rare long-distance founder events without distorting local diffusion. Inside \texttt{phylo\_geo\_continuous()}, each EM sweep performs: (i)~one $O(n)$ post-order Felsenstein precision-weighted upward pass accumulating exact conditional means and scalar branch precisions; (ii)~one $O(n)$ pre-order Kalman smoothing pass obtaining exact marginal ancestral means $\hat{\mathbf{y}}_u$, variances, and expected squared branch displacements $\mathbb{E}[(\mathbf{y}_u - \mathbf{y}_{p(u)})(\mathbf{y}_u - \mathbf{y}_{p(u)})^\top \mid \mathbf{Y}_{\text{tips}}]$; and (iii)~closed-form updates for diffusion covariance $\hat{\boldsymbol{\Sigma}}$ and branch heavy-tail multipliers $\hat{\tau}_e = (\nu + \operatorname{tr}(\hat{\boldsymbol{\Sigma}}^{-1}\mathbb{E}[\Delta\mathbf{y}_e\Delta\mathbf{y}_e^\top])/\Delta_e) / (\nu + D)$—completely eliminating $O(n^3)$ covariance inversions (Appendix~S4).
+
+\subsection{Module 5: $O(nS)$ Orthonormal PIC-EM Phylogenetic Factor Analysis and Rubin Tree Ensembles}
+\label{sec:meth_pfa}
+
+Rather than building and inverting an $n \times n$ phylogenetic covariance matrix ($O(n^3)$), \texttt{phylo\_factors()} runs Felsenstein's single-pass $O(nS)$ orthonormal independent-contrasts recursion \citep{felsenstein1985phylogenies} across all $S$ traits simultaneously, transforming the correlated $n \times S$ tip matrix into $n - 1$ strictly i.i.d.\ Gaussian evolutionary contrasts $\mathbf{C} \in \mathbb{R}^{(n-1)\times S}$ with exact distribution $\mathbf{c}_m \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}_S(\mathbf{0},\; \boldsymbol{\Lambda}\boldsymbol{\Lambda}^\top + \boldsymbol{\Psi})$ \citep{tolkoff2018phylogenetic}. Exact EM factor analysis on $\mathbf{C}$ runs in milliseconds across candidate ranks $K = 0, 1, \dots, K_{\max}$ and selects $\hat{K}$ automatically via exact Gaussian BIC, returning evolutionary covariance $\hat{\boldsymbol{\Sigma}}_{\text{ev}} = \hat{\boldsymbol{\Lambda}}\hat{\boldsymbol{\Lambda}}^\top + \hat{\boldsymbol{\Psi}}$, factor loadings, and varimax-rotated evolutionary axes.
+
+Finally, to account for phylogenetic topological uncertainty without full MCMC, \texttt{phylo\_ensemble()} runs any \texttt{autoPhylo} module across a collection of $B$ bootstrap or fast-ML trees (e.g., from \texttt{IQ-TREE 2} or \texttt{phangorn}; \citealt{schliep2011phangorn,minh2020iqtree}) in parallel and pools parameter estimates and variances via Rubin's combination rules \citep{rubin1987multiple}:
+\begin{equation}
+  \bar{\theta} = \frac{1}{B}\sum_{b=1}^B \hat{\theta}_b, \qquad
+  V_{\text{total}} = \frac{1}{B}\sum_{b=1}^B \widehat{\mathrm{Var}}(\hat{\theta}_b) + \left(1 + \frac{1}{B}\right)\frac{1}{B-1}\sum_{b=1}^B (\hat{\theta}_b - \bar{\theta})^2,
+  \label{eq:rubin}
+\end{equation}
+or Laplace marginal-evidence weighting. Algorithm~1 summarises the unified $O(n)$ pipeline.
+
+\begin{algbox}{1}{Unified Linear-Time $O(n)$ Phylodynamic and Phylogeographic Pipeline (\texttt{autoPhylo})}
+\label{alg:autophylo}
+\textbf{Input:} Rooted tree(s) $\mathcal{T}$, optional tip dates $\mathbf{t}$, discrete locations $\mathbf{y}_{\text{loc}}$, continuous coordinates $\mathbf{Y}_{\text{geo}}$, or multivariate traits $\mathbf{Y}_{\text{trait}}$; OpenMP threads $T$.
+\begin{enumerate}
+  \item \textbf{Relaxed Dating (\code{phylo\_clock()}):} Precompute $a_{\min}(u)$ post-order; optimise unconstrained $\boldsymbol{\xi}$ via cone diffeomorphism \eqref{eq:cone_diffeo}, 9-pt GH UCLN marginalisation, and $O(n)$ reverse-mode adjoint OpenMP L-BFGS.
+  \item \textbf{Demographics (\code{phylo\_skygrid()}):} Collapse tree into $(C_g, A_g)$; solve concave Kingman Newton \eqref{eq:skygrid_ll} alternating with Fellner--Schall REML \eqref{eq:skygrid_reml}; output smooth $\hat{N}_e(t)$ and 95\% bands.
+  \item \textbf{Discrete Phylogeography (\code{phylo\_geo\_discrete()}):} Run $O(nK^2)$ cyclic-Jacobi spectral EM; prune migration routes via Fisher-calibrated $L_0$ BIC; confirm network via clade-disjoint Universal Inference (\code{validate\_phylo()}).
+  \item \textbf{Continuous Dispersal (\code{phylo\_geo\_continuous()}):} Iterate $O(nD)$ Felsenstein upward + Kalman downward smoothing with heavy-tailed Student-$t_\nu$ branch variance updates $\hat{\tau}_e$.
+  \item \textbf{Trait Evolution (\code{phylo\_factors()}) \& Uncertainty (\code{phylo\_ensemble()}):} Transform tip traits via $O(nS)$ Felsenstein orthonormal contrasts; fit automatic-BIC EM factor analysis; pool across $B$ bootstrap trees via Rubin's rules \eqref{eq:rubin}.
+\end{enumerate}
+\textbf{Output:} Dated time tree, smooth $N_e(t)$, sparse validated CTMC migration graph, RRW ancestral trajectories, auto-rank evolutionary factors, and ensemble-calibrated uncertainty intervals.
+\end{algbox}

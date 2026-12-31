@@ -1,0 +1,10 @@
+"n_tips","Method","Time_s","Rate_RelErr_Pct","Root_RelErr_Pct"
+100,"autoPhylo (UCLN 8t)",0.0600000000000001,9.19444216368339,7.42021450731165
+100,"treedater (uncorrelated)",0.27,2.03190455098704,4.8216590336814
+100,"ape::chronos (relaxed)",0.48,NA,NA
+300,"autoPhylo (UCLN 8t)",0.04,7.064567472533,8.56574959145272
+300,"treedater (uncorrelated)",0.11,3.97306088750402,2.27838993640835
+300,"ape::chronos (relaxed)",24.82,NA,NA
+1000,"autoPhylo (UCLN 8t)",0.140000000000001,0.18766531576306,0.118913956161014
+1000,"treedater (uncorrelated)",1.75,2.21734513929838,3.45582344758167
+1000,"ape::chronos (relaxed)",147.68,NA,NA
