@@ -19,6 +19,7 @@
 #' @return An object of class `"autoPhylo_geo_discrete"` with estimated rate
 #'   matrix `Q`, active route adjacency `active_routes`, `expected_jumps`,
 #'   `ancestral_probs`, `loglik`, and `elapsed`.
+#' @example examples/phylo_geo_discrete.R
 #' @export
 phylo_geo_discrete <- function(tree, locations, sparse = TRUE,
                                penalty = "bic", max_iter = 60L, ncores = 1L) {
@@ -189,6 +190,7 @@ phylo_geo_discrete <- function(tree, locations, sparse = TRUE,
 #'   covariance `Sigma`, `ancestral_coords`, pointwise posterior variance scales
 #'   `ancestral_var_scale`, branch rate multipliers `branch_scales`, and
 #'   `loglik`.
+#' @example examples/phylo_geo_continuous.R
 #' @export
 phylo_geo_continuous <- function(tree, coords, nu = 4.0, max_iter = 40L) {
   t0 <- proc.time()[["elapsed"]]
@@ -246,6 +248,7 @@ phylo_geo_continuous <- function(tree, coords, nu = 4.0, max_iter = 40L) {
 #' @return An object of class `"autoPhylo_factors"` with `K`, `loadings`,
 #'   `uniquenesses`, `Sigma_evolutionary`, `PIC`, `root_mean`, `sv`, and
 #'   `elapsed`.
+#' @example examples/phylo_factors.R
 #' @export
 phylo_factors <- function(tree, Y, n_factors = "auto", max_factors = 10L,
                           standardize = TRUE) {

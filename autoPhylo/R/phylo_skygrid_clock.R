@@ -99,6 +99,7 @@
 #' @importFrom Rcpp evalCpp
 #' @importFrom stats qnorm pnorm pt rnorm rexp rpois runif sd var cov setNames
 #'   quantile
+#' @example examples/phylo_skygrid.R
 #' @export
 phylo_skygrid <- function(tree, n_grid = 40L, cutoff = NULL, order = 1L, level = 0.95) {
   t0 <- proc.time()[["elapsed"]]
@@ -199,6 +200,7 @@ phylo_skygrid <- function(tree, n_grid = 40L, cutoff = NULL, order = 1L, level =
 #' @return An object of class `"autoPhylo_clock"` containing the dated
 #'   `time_tree`, `node_ages`, `root_age`, `rate`, `clock_sd`, calibrated SEs,
 #'   and posterior `branch_rates`.
+#' @example examples/phylo_clock.R
 #' @export
 phylo_clock <- function(tree, tip_dates = NULL, seq_len = 1000,
                         relaxed = TRUE, root_age_prior = NULL,

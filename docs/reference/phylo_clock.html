@@ -127,6 +127,53 @@ log-normal prior on the mean substitution rate.</p></dd>
   and posterior `branch_rates`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Heterochronous viral outbreak dating: Relaxed UCLN vs. Strict molecular clock</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_phylo.html">sim_clock_tree</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_tips <span class="op">=</span> <span class="fl">90L</span>, rate_true <span class="op">=</span> <span class="fl">2e-3</span>, clock_sd_true <span class="op">=</span> <span class="fl">0.35</span>,</span></span>
+<span class="r-in"><span>  seq_len <span class="op">=</span> <span class="fl">3000</span>, sampling_span <span class="op">=</span> <span class="fl">4.0</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fit uncorrelated log-normal (UCLN) relaxed molecular clock</span></span></span>
+<span class="r-in"><span><span class="va">fit_ucln</span> <span class="op">&lt;-</span> <span class="fu">phylo_clock</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">sub_tree</span>, tip_dates <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">tip_dates</span>, seq_len <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">seq_len</span>,</span></span>
+<span class="r-in"><span>  relaxed <span class="op">=</span> <span class="cn">TRUE</span>, max_iter <span class="op">=</span> <span class="fl">150L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_ucln</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPhylo Relaxed UCLN Molecular Clock (n = 90 tips | 0.050 s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Root age = 16.039 (SE = 1.269) | Rate = 2.018e-03 (SE = 1.25e-04) | Clock SD = 0.167</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fit strict molecular clock for nested likelihood-ratio comparison</span></span></span>
+<span class="r-in"><span><span class="va">fit_strict</span> <span class="op">&lt;-</span> <span class="fu">phylo_clock</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">sub_tree</span>, tip_dates <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">tip_dates</span>, seq_len <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">seq_len</span>,</span></span>
+<span class="r-in"><span>  relaxed <span class="op">=</span> <span class="cn">FALSE</span>, max_iter <span class="op">=</span> <span class="fl">150L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_strict</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPhylo Strict Molecular Clock (n = 90 tips | 0.060 s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Root age = 16.208 (SE = 1.062) | Rate = 2.061e-03 (SE = 1.18e-04) | Clock SD = 0.000</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compare recovered parameters against simulation ground truth</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"root_age"</span>, <span class="st">"rate"</span>, <span class="st">"clock_sd"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  truth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">root_age</span>, <span class="va">sim</span><span class="op">$</span><span class="va">rate_true</span>, <span class="va">sim</span><span class="op">$</span><span class="va">clock_sd_true</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ucln_est <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit_ucln</span><span class="op">$</span><span class="va">root_age</span>, <span class="va">fit_ucln</span><span class="op">$</span><span class="va">rate</span>, <span class="va">fit_ucln</span><span class="op">$</span><span class="va">clock_sd</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ucln_se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit_ucln</span><span class="op">$</span><span class="va">se_root_age</span>, <span class="va">fit_ucln</span><span class="op">$</span><span class="va">se_rate</span>, <span class="va">fit_ucln</span><span class="op">$</span><span class="va">se_clock_sd</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   parameter    truth     ucln_est     ucln_se</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  root_age 12.32268 16.038641617 1.269320597</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      rate  0.00200  0.002018093 0.000124512</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  clock_sd  0.35000  0.166509029 0.059894991</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Likelihood-ratio statistic favouring relaxed over strict clock &amp; branch-rate recovery</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  two_delta_ll <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="op">(</span><span class="va">fit_ucln</span><span class="op">$</span><span class="va">loglik</span> <span class="op">-</span> <span class="va">fit_strict</span><span class="op">$</span><span class="va">loglik</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  branch_rate_cor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">fit_ucln</span><span class="op">$</span><span class="va">branch_rates</span>, <span class="va">sim</span><span class="op">$</span><span class="va">branch_rates</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    two_delta_ll branch_rate_cor </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            3.00            0.41 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

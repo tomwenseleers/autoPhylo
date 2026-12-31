@@ -95,6 +95,48 @@ held-out clade) or `"train_refit"`.</p></dd>
   and `n_val`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Clade-disjoint Universal Inference validation of discrete viral migration corridors</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Structured outbreak spreading along sparse regional corridors</span></span></span>
+<span class="r-in"><span><span class="va">sim_struct</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_phylo.html">sim_discrete_geo</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_tips <span class="op">=</span> <span class="fl">320L</span>, K <span class="op">=</span> <span class="fl">8L</span>, n_extra_routes <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>  rate_route <span class="op">=</span> <span class="fl">0.55</span>, null_uniform <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Exact composite-null Universal Inference e-value on strictly disjoint clades</span></span></span>
+<span class="r-in"><span><span class="va">val_ui</span> <span class="op">&lt;-</span> <span class="fu">validate_phylo</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim_struct</span><span class="op">$</span><span class="va">tree</span>, <span class="va">sim_struct</span><span class="op">$</span><span class="va">locations</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"val_refit"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">val_ui</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_e"</span>, <span class="st">"p_value"</span>, <span class="st">"confirmed"</span>, <span class="st">"n_train"</span>, <span class="st">"n_val"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        log_e      p_value    confirmed      n_train        n_val </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.199700e+01 6.162694e-06 1.000000e+00 1.900000e+02 1.300000e+02 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Prior-matched train-refit out-of-sample clade likelihood ratio</span></span></span>
+<span class="r-in"><span><span class="va">val_tr</span> <span class="op">&lt;-</span> <span class="fu">validate_phylo</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim_struct</span><span class="op">$</span><span class="va">tree</span>, <span class="va">sim_struct</span><span class="op">$</span><span class="va">locations</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"train_refit"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">val_tr</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_e"</span>, <span class="st">"p_value"</span>, <span class="st">"confirmed"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        log_e      p_value    confirmed </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.231111e+01 4.501437e-06 1.000000e+00 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Panmictic uniform-rate null check (no preferential corridors -&gt; not confirmed)</span></span></span>
+<span class="r-in"><span><span class="va">sim_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_phylo.html">sim_discrete_geo</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_tips <span class="op">=</span> <span class="fl">240L</span>, K <span class="op">=</span> <span class="fl">8L</span>, rate_route <span class="op">=</span> <span class="fl">0.55</span>,</span></span>
+<span class="r-in"><span>  null_uniform <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">val_null</span> <span class="op">&lt;-</span> <span class="fu">validate_phylo</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim_null</span><span class="op">$</span><span class="va">tree</span>, <span class="va">sim_null</span><span class="op">$</span><span class="va">locations</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"val_refit"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">val_null</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_e"</span>, <span class="st">"p_value"</span>, <span class="st">"confirmed"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     log_e   p_value confirmed </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -27.92367   1.00000   0.00000 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

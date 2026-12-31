@@ -88,6 +88,46 @@ parameters (`est`, `se`) from each fit.</p></dd>
   between-tree SD, total SE, and 95<!-- % confidence bounds. --></p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Propagate phylogenetic tree uncertainty across a bootstrap/posterior tree ensemble</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">base_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_phylo.html">sim_skygrid_tree</a></span><span class="op">(</span>n_tips <span class="op">=</span> <span class="fl">100L</span>, sampling_span <span class="op">=</span> <span class="fl">3.0</span>, seed <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Emulate an ensemble of 6 candidate dated trees (e.g. from fast ML bootstrap)</span></span></span>
+<span class="r-in"><span><span class="va">tree_ensemble</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">6L</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">b</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">tr</span> <span class="op">&lt;-</span> <span class="va">base_sim</span><span class="op">$</span><span class="va">tree</span></span></span>
+<span class="r-in"><span>  <span class="va">tr</span><span class="op">$</span><span class="va">edge.length</span> <span class="op">&lt;-</span> <span class="va">tr</span><span class="op">$</span><span class="va">edge.length</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">tr</span><span class="op">$</span><span class="va">edge.length</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.10</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">tr</span></span></span>
+<span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fit Skygrid to each tree and extract recent &amp; mid-epidemic log(Ne) + SE</span></span></span>
+<span class="r-in"><span><span class="va">fit_one</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tr</span><span class="op">)</span> <span class="fu"><a href="phylo_skygrid.html">phylo_skygrid</a></span><span class="op">(</span><span class="va">tr</span>, n_grid <span class="op">=</span> <span class="fl">16L</span>, order <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">extract_ne</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">8L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    est <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">log_Ne</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logNe_recent"</span>, <span class="st">"logNe_mid"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    se  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">se_log_Ne</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logNe_recent"</span>, <span class="st">"logNe_mid"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Uniform bootstrap Rubin's rules combining within-tree SE and between-tree SD</span></span></span>
+<span class="r-in"><span><span class="va">ens_unif</span> <span class="op">&lt;-</span> <span class="fu">phylo_ensemble</span><span class="op">(</span><span class="va">tree_ensemble</span>, fun <span class="op">=</span> <span class="va">fit_one</span>, extract <span class="op">=</span> <span class="va">extract_ne</span>,</span></span>
+<span class="r-in"><span>                           weighting <span class="op">=</span> <span class="st">"uniform"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ens_unif</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           term estimate se_within sd_between  se_total         lower    upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 logNe_recent 1.464223 0.6759324  0.3186936 0.7472953 -0.0004493497 2.928894</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    logNe_mid 3.330860 0.2515799  0.1894633 0.3149425  2.7135839110 3.948136</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Log-likelihood / Laplace-evidence-weighted ensemble summary</span></span></span>
+<span class="r-in"><span><span class="va">ens_evid</span> <span class="op">&lt;-</span> <span class="fu">phylo_ensemble</span><span class="op">(</span><span class="va">tree_ensemble</span>, fun <span class="op">=</span> <span class="va">fit_one</span>, extract <span class="op">=</span> <span class="va">extract_ne</span>,</span></span>
+<span class="r-in"><span>                           weighting <span class="op">=</span> <span class="st">"evidence"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ens_evid</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           term estimate se_within sd_between  se_total      lower    upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 logNe_recent 1.119809 0.6709483  0.3080140 0.7382711 -0.3271757 2.566794</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    logNe_mid 3.321909 0.2582328  0.1501491 0.2987121  2.7364444 3.907374</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

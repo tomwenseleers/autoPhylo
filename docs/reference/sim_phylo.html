@@ -190,6 +190,45 @@ CTMC null (all pairs equal rate).</p></dd>
   truth objects.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Unified simulation suite across all five autoPhylo phylogenetic workflows</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Heterochronous coalescent epidemic wave (for phylo_skygrid)</span></span></span>
+<span class="r-in"><span><span class="va">s_sky</span> <span class="op">&lt;-</span> <span class="fu">sim_skygrid_tree</span><span class="op">(</span>n_tips <span class="op">=</span> <span class="fl">60L</span>, sampling_span <span class="op">=</span> <span class="fl">3.0</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>tips <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">s_sky</span><span class="op">$</span><span class="va">tree</span><span class="op">$</span><span class="va">tip.label</span><span class="op">)</span>, root_age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s_sky</span><span class="op">$</span><span class="va">root_age</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     tips root_age </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    60.00    17.79 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Relaxed UCLN molecular clock substitution tree (for phylo_clock)</span></span></span>
+<span class="r-in"><span><span class="va">s_clk</span> <span class="op">&lt;-</span> <span class="fu">sim_clock_tree</span><span class="op">(</span>n_tips <span class="op">=</span> <span class="fl">60L</span>, rate_true <span class="op">=</span> <span class="fl">2e-3</span>, clock_sd_true <span class="op">=</span> <span class="fl">0.35</span>, seed <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>date_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">s_clk</span><span class="op">$</span><span class="va">tip_dates</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  mean_branch_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">s_clk</span><span class="op">$</span><span class="va">branch_rates</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      date_range1      date_range2 mean_branch_rate </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       2021.07000       2025.00000          0.00192 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Sparse discrete CTMC phylogeography across 6 regions (for phylo_geo_discrete)</span></span></span>
+<span class="r-in"><span><span class="va">s_disc</span> <span class="op">&lt;-</span> <span class="fu">sim_discrete_geo</span><span class="op">(</span>tree <span class="op">=</span> <span class="va">s_sky</span><span class="op">$</span><span class="va">tree</span>, K <span class="op">=</span> <span class="fl">6L</span>, n_extra_routes <span class="op">=</span> <span class="fl">2L</span>, seed <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">s_disc</span><span class="op">$</span><span class="va">locations</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> L1 L2 L3 L4 L5 L6 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 14  1  7 12 14 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 4. Heavy-tailed Student-t RRW continuous spatial dispersal (for phylo_geo_continuous)</span></span></span>
+<span class="r-in"><span><span class="va">s_cont</span> <span class="op">&lt;-</span> <span class="fu">sim_continuous_geo</span><span class="op">(</span>tree <span class="op">=</span> <span class="va">s_sky</span><span class="op">$</span><span class="va">tree</span>, nu_true <span class="op">=</span> <span class="fl">4.0</span>, seed <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s_cont</span><span class="op">$</span><span class="va">coords</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      lon   lat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> T1  0.21 -1.80</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> T2 -4.04 -2.18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> T3 -7.75 -7.63</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> T4 -0.56 -1.84</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 5. Low-rank multivariate evolutionary traits (for phylo_factors)</span></span></span>
+<span class="r-in"><span><span class="va">s_pfa</span> <span class="op">&lt;-</span> <span class="fu">sim_phylo_factors</span><span class="op">(</span>tree <span class="op">=</span> <span class="va">s_sky</span><span class="op">$</span><span class="va">tree</span>, S <span class="op">=</span> <span class="fl">12L</span>, K_true <span class="op">=</span> <span class="fl">2L</span>, seed <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">s_pfa</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 60 12</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

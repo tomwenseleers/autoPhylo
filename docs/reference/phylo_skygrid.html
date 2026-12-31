@@ -92,6 +92,39 @@ tree root height).</p></dd>
   `loglik`, and `elapsed`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Reconstruct a viral epidemic boom-and-bust wave via coalescent Skygrid REML</span></span></span>
+<span class="r-in"><span><span class="va">Ne_wave</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fl">4.0</span> <span class="op">+</span> <span class="fl">45.0</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="op">(</span><span class="op">(</span><span class="va">t</span> <span class="op">-</span> <span class="fl">2.0</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="fl">0.9</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_phylo.html">sim_skygrid_tree</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_tips <span class="op">=</span> <span class="fl">120L</span>, Ne_fun <span class="op">=</span> <span class="va">Ne_wave</span>,</span></span>
+<span class="r-in"><span>  sampling_span <span class="op">=</span> <span class="fl">3.0</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1st-order GMRF random-walk Skygrid (Fellner-Schall REML smoothing)</span></span></span>
+<span class="r-in"><span><span class="va">fit_rw1</span> <span class="op">&lt;-</span> <span class="fu">phylo_skygrid</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">tree</span>, n_grid <span class="op">=</span> <span class="fl">25L</span>, order <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_rw1</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPhylo Coalescent Skygrid (G = 25 intervals | tau = 2.54 | edf = 10.3 | 0.000 s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Ne range: [1.31, 38.06] | Log-lik = -440.25 | Converged = TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compare with 2nd-order GMRF smoothing (curvature penalty)</span></span></span>
+<span class="r-in"><span><span class="va">fit_rw2</span> <span class="op">&lt;-</span> <span class="fu">phylo_skygrid</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">tree</span>, n_grid <span class="op">=</span> <span class="fl">25L</span>, order <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>edf_rw1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_rw1</span><span class="op">$</span><span class="va">edf</span>, <span class="fl">2</span><span class="op">)</span>, edf_rw2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_rw2</span><span class="op">$</span><span class="va">edf</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  tau_rw1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_rw1</span><span class="op">$</span><span class="va">tau</span>, <span class="fl">2</span><span class="op">)</span>, tau_rw2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_rw2</span><span class="op">$</span><span class="va">tau</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> edf_rw1 edf_rw2 tau_rw1 tau_rw2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   10.26    8.21    2.54    5.97 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Evaluate 95% confidence-band coverage of the true epidemic trajectory Ne(t)</span></span></span>
+<span class="r-in"><span><span class="va">true_Ne</span> <span class="op">&lt;-</span> <span class="fu">Ne_wave</span><span class="op">(</span><span class="va">fit_rw1</span><span class="op">$</span><span class="va">grid_mid</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  peak_true_Ne <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">true_Ne</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  peak_est_Ne <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">fit_rw1</span><span class="op">$</span><span class="va">Ne</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ci95_coverage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">fit_rw1</span><span class="op">$</span><span class="va">Ne_lower</span> <span class="op">&lt;=</span> <span class="va">true_Ne</span> <span class="op">&amp;</span> <span class="va">true_Ne</span> <span class="op">&lt;=</span> <span class="va">fit_rw1</span><span class="op">$</span><span class="va">Ne_upper</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  peak_true_Ne   peak_est_Ne ci95_coverage </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         47.70         38.10          0.96 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -16,6 +16,7 @@
 #'
 #' @return A list with `log_e`, `e_value`, `p_value`, `confirmed`, `n_train`,
 #'   and `n_val`.
+#' @example examples/validate_phylo.R
 #' @export
 validate_phylo <- function(tree, locations,
                            null_mode = c("val_refit", "train_refit"),
@@ -134,6 +135,7 @@ validate_phylo <- function(tree, locations,
 #'
 #' @return A `data.frame` with Rubin-combined estimates, within-tree SE,
 #'   between-tree SD, total SE, and 95% confidence bounds.
+#' @example examples/phylo_ensemble.R
 #' @export
 phylo_ensemble <- function(trees, fun, extract,
                            weighting = c("uniform", "evidence")) {
@@ -226,6 +228,7 @@ print.autoPhylo_factors <- function(x, ...) {
 #' @param x Fitted `"autoPhylo_skygrid"` object.
 #' @param ... Unused.
 #' @return A `ggplot` object.
+#' @example examples/plot.autoPhylo_skygrid.R
 #' @export
 plot.autoPhylo_skygrid <- function(x, ...) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) stop("Install ggplot2 to plot.")

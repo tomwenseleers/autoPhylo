@@ -22,6 +22,7 @@
 #' @param seed Random seed (default `42L`).
 #' @return A list containing the simulated `tree` and module-specific ground
 #'   truth objects.
+#' @example examples/sim_phylo.R
 #' @export
 sim_skygrid_tree <- function(n_tips = 150L,
                              Ne_fun = function(t) 5.0 + 45.0 * exp(-((t - 2.5)^2) / 1.2),
