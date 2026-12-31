@@ -1,10 +1,10 @@
-﻿# autoPhylo: Fast Linear-Time Phylodynamics, Relaxed Clocks, Sparse Phylogeography & Phylogenetic Factor Analysis
+# autoPhylo: Fast Linear-Time Phylodynamics, Relaxed Clocks, Sparse Phylogeography & Phylogenetic Factor Analysis
 
 **`autoPhylo`** (v0.2.0) is a zero-dependency, multithreaded R/C++17 OpenMP package delivering **linear-time $O(n)$ penalised maximum-likelihood and empirical-Bayes** implementations of the five flagship BEAST phylodynamic and phylogeographic workflows---reducing multi-day MCMC runs to **seconds on a laptop**.
 
 * **Documentation & Vignettes:** https://tomwenseleers.github.io/autoPhylo/
 * **GitHub Repository:** https://github.com/tomwenseleers/autoPhylo
-* **Manuscript (*Molecular Biology and Evolution* format, 18 pp.):** [autoPhylo.pdf](autoPhylo-paper/autoPhylo.pdf)
+* **Preliminary manuscript draft (potential target journal: *Molecular Biology and Evolution*, 18 pp.):** [autoPhylo.pdf](autoPhylo-paper/autoPhylo.pdf)
 
 ## Five Unified Linear-Time $O(n)$ Modules
 
@@ -42,4 +42,4 @@ remotes::install_github("tomwenseleers/autoPhylo", subdir = "autoPhylo")
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
