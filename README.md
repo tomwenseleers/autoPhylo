@@ -40,6 +40,40 @@ remotes::install_github("tomwenseleers/autoPhylo", subdir = "autoPhylo")
 ![Five-module adversarial phylodynamic simulation benchmarks](autoPhylo/man/figures/fig1_phylo_simulation.png)
 ![1,000-tip 2-wave epidemic Skygrid, real Carnivora PFA, and 5-module pipeline runtimes](autoPhylo/man/figures/fig2_outbreak1000_and_empirical.png)
 
+## Citation
+
+To cite **autoPhylo** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoPhylo")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoPhylo/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoPhylo: Fast Penalised-ML Phylodynamics, Relaxed Clocks, Sparse Phylogeography and Phylogenetic Factor Analysis*. R package version 0.2.0, <https://tomwenseleers.github.io/autoPhylo/>.
+
+```bibtex
+@Manual{autophylo_pkg,
+  title  = {autoPhylo: Fast Penalised-ML Phylodynamics, Relaxed Clocks, Sparse Phylogeography and Phylogenetic Factor Analysis},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.2.0},
+  url    = {https://tomwenseleers.github.io/autoPhylo/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoPhylo: Linear-Time Penalised Maximum-Likelihood Phylodynamics, Relaxed Clocks, Sparse Phylogeography, and Phylogenetic Factor Analysis*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoPhylo/blob/main/autoPhylo-paper/autoPhylo.pdf>.
+
+```bibtex
+@Misc{autophylo_paper,
+  title        = {autoPhylo: Linear-Time Penalised Maximum-Likelihood Phylodynamics, Relaxed Clocks, Sparse Phylogeography, and Phylogenetic Factor Analysis},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoPhylo/blob/main/autoPhylo-paper/autoPhylo.pdf}
+}
+```
+
 ## Acknowledgements
 
 Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
