@@ -40,7 +40,10 @@ phylo_geo_discrete <- function(tree, locations, sparse = TRUE,
   Q_init <- matrix(q0, K, K)
   diag(Q_init) <- -(K - 1) * q0
   mask_full <- matrix(1L, K, K); diag(mask_full) <- 0L
+  if (is.null(ncores)) ncores <- .hpc_available_cores()
   nc <- max(1L, as.integer(ncores))
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(nc), openmp = nc)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
 
   # Step 1: Dense CTMC EM fit
   fit_dense <- phylo_ctmc_em_cpp(

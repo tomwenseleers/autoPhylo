@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoPhylo_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // phylo_skygrid_cpp
 List phylo_skygrid_cpp(NumericVector coal_counts, NumericVector coal_exposure, int gmrf_order, double tau_init, int max_outer);
 RcppExport SEXP _autoPhylo_phylo_skygrid_cpp(SEXP coal_countsSEXP, SEXP coal_exposureSEXP, SEXP gmrf_orderSEXP, SEXP tau_initSEXP, SEXP max_outerSEXP) {
@@ -112,6 +124,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoPhylo_hpc_threads_cpp", (DL_FUNC) &_autoPhylo_hpc_threads_cpp, 2},
     {"_autoPhylo_phylo_skygrid_cpp", (DL_FUNC) &_autoPhylo_phylo_skygrid_cpp, 5},
     {"_autoPhylo_phylo_clock_cpp", (DL_FUNC) &_autoPhylo_phylo_clock_cpp, 17},
     {"_autoPhylo_phylo_ctmc_em_cpp", (DL_FUNC) &_autoPhylo_phylo_ctmc_em_cpp, 12},
